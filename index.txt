@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Météo équipe</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js"></script>
+
+<style>
+body{
+text-align:center;
+font-family:sans-serif;
+transition:background 1s;
+overflow:hidden;
+}
+
+#meteo{
+font-size:120px;
+margin-top:40px;
+}
+
+.rainDrop{
+position:absolute;
+width:2px;
+height:15px;
+background:#4aa3ff;
+animation:fall linear infinite;
+}
+
+@keyframes fall{
+to{ transform:translateY(100vh);}
+}
+
+.lightning{
+position:absolute;
+font-size:60px;
+animation:flash 1s infinite;
+}
+
+@keyframes flash{
+0%,100%{opacity:0}
+50%{opacity:1}
+}
+</style>
+</head>
+
+<body>
+
+<h1>Météo globale</h1>
+<div id="meteo">⛅</div>
+<h2 id="percent"></h2>
+
+<script>
+const firebaseConfig = {PASTE_CONFIG_HERE};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const meteoDiv = document.getElementById("meteo");
+const percentDiv = document.getElementById("percent");
+
+db.ref("votes").on("value", snap=>{
+let data = snap.val()||{};
+let count={soleil:0,couvert:0,pluie:0,orage:0};
+
+Object.values(data).forEach(v=>count[v]++);
+
+let total = Object.values(count).reduce((a,b)=>a+b,0)||1;
+
+let percent = {};
+for(let k in count)
+percent[k]=Math.round(count[k]/total*100);
+
+percentDiv.innerHTML =
+`☀️ ${percent.soleil}% |
+☁️ ${percent.couvert}% |
+🌧️ ${percent.pluie}% |
+⛈️ ${percent.orage}%`;
+
+let winner = Object.keys(count)
+.reduce((a,b)=> count[a]>count[b]?a:b);
+
+showWeather(winner);
+});
+
+function showWeather(type){
+document.body.style.background="";
+document.querySelectorAll(".rainDrop,.lightning").forEach(e=>e.remove());
+
+if(type=="soleil"){
+meteoDiv.textContent="☀️";
+document.body.style.background="linear-gradient(#87ceeb,#fff)";
+}
+
+if(type=="couvert"){
+meteoDiv.textContent="☁️";
+document.body.style.background="#cfd8dc";
+}
+
+if(type=="pluie"){
+meteoDiv.textContent="🌧️";
+document.body.style.background="#607d8b";
+for(let i=0;i<80;i++){
+let d=document.createElement("div");
+d.className="rainDrop";
+d.style.left=Math.random()*100+"vw";
+d.style.animationDuration=(0.5+Math.random())+"s";
+document.body.appendChild(d);
+}
+}
+
+if(type=="orage"){
+meteoDiv.textContent="⛈️";
+document.body.style.background="#37474f";
+for(let i=0;i<5;i++){
+let l=document.createElement("div");
+l.className="lightning";
+l.textContent="⚡";
+l.style.left=Math.random()*100+"vw";
+l.style.top=Math.random()*60+"vh";
+document.body.appendChild(l);
+}
+}
+}
+</script>
+
+</body>
+</html>
